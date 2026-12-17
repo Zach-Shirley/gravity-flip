@@ -19,7 +19,7 @@ export function careful(L: Level, def: LevelDef) {
   return Math.round(w / N * 100);
 }
 const n = spots.length, out: { map: string[]; rate: number; kept: number; flips: number }[] = [];
-let tried = 0;
+let tried = 0, solvable = 0; const rates: number[] = [];
 for (let m = (1 << n) - 1; m >= 0 && tried < Number(process.env.MAX || 400); m--) {
   let kept = 0; for (let k = 0; k < n; k++) if (m & (1 << k)) kept++;
   if (kept < keepMin) continue;
@@ -27,9 +27,9 @@ for (let m = (1 << n) - 1; m >= 0 && tried < Number(process.env.MAX || 400); m--
   const g = base.map.map(r => r.split('')); spots.forEach(([j, i, c], k) => { g[j][i] = m & (1 << k) ? c : ' '; });
   const map = g.map(r => r.join('')), def = { ...base, map }, L = new Level(def);
   const r = solve(L); if (!r || replay(L, [], 1800).won) continue;
-  const rate = careful(L, def);
+  solvable++; const rate = careful(L, def); rates.push(rate);
   if (rate >= LO && rate <= HI) out.push({ map, rate, kept, flips: r.flips.length });
 }
 out.sort((a, b) => b.kept - a.kept || b.flips - a.flips);
 for (const x of out.slice(0, 2)) console.log(`rate ${x.rate}% spikes ${x.kept} flips ${x.flips}\n` + x.map.map(r => `'${r}'`).join(' '));
-console.log(`${out.length} in range of ${tried} tried`);
+console.log(`${out.length} in range of ${tried} tried, ${solvable} solvable, rates ${rates.length ? Math.min(...rates) + '..' + Math.max(...rates) : '-'}`);
