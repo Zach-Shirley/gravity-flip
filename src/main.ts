@@ -328,6 +328,19 @@ function draw(alpha: number) {
     g.strokeStyle = 'rgba(255,77,109,0.35)'; g.lineWidth = 2; g.setLineDash([2, 4]);
     g.beginPath(); g.moveTo(q.x * T, q.y * T); g.lineTo((q.x + q.dx) * T, (q.y + q.dy) * T); g.stroke(); g.setLineDash([]);
     const r = L.saw(k, s.t), cx = r.x + r.w / 2, cy = r.y + r.h / 2, rot = clock * 9;
+    if (q.dx || q.dy) {
+      // rhythm cue: a shadow along the rail where the blade will sweep over the next half second,
+      // and end stops that light up as the blade reaches them
+      g.strokeStyle = 'rgba(255,77,109,0.22)'; g.lineWidth = SAW_R * 1.6; g.lineCap = 'round'; g.beginPath();
+      for (let d = 0; d <= 30; d += 2) { const f = L.saw(k, s.t + d); d ? g.lineTo(f.x + f.w / 2, f.y + f.h / 2) : g.moveTo(f.x + f.w / 2, f.y + f.h / 2); }
+      g.stroke();
+      const len = Math.hypot(q.dx, q.dy) * T;
+      for (const [ex, ey] of [[q.x * T, q.y * T], [(q.x + q.dx) * T, (q.y + q.dy) * T]]) {
+        const near = Math.max(0, 1 - Math.hypot(cx - ex, cy - ey) / Math.max(16, len * 0.35));
+        g.fillStyle = `rgba(255,${Math.round(77 + 140 * near)},109,${0.35 + 0.6 * near})`;
+        g.beginPath(); g.arc(ex, ey, 2.5 + 2 * near, 0, 7); g.fill();
+      }
+    }
     g.fillStyle = '#ff4d6d'; g.beginPath();
     for (let i = 0; i < 16; i++) { const a = rot + i * Math.PI / 8, rad = i % 2 ? SAW_R * 0.72 : SAW_R; g.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); }
     g.closePath(); g.fill();
