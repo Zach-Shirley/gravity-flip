@@ -21,9 +21,10 @@ export interface Rect { x: number; y: number; w: number; h: number }
    #  wall              P / Q  start running right / left (gravity down)
    E  exit              p / q  start running right / left on the ceiling (gravity up)
    ^ v > <  spikes on the floor, ceiling, left wall, right wall (pointing that way)
-   a b c  switches      A B C  gates, solid until their switch is touched */
+   a b c  switches      A B C  gates, solid until their switch is touched
+   1 2 / 3 4  portal pairs: touch one with your middle and come out of its partner, same speed and gravity */
 
-export const SWITCHES = 'abc', GATES = 'ABC';
+export const SWITCHES = 'abc', GATES = 'ABC', PORTALS = '1234';
 export const PLAT_H = 8;
 
 export class Level {
@@ -31,6 +32,7 @@ export class Level {
   start = { x: 0, y: 0, face: 1 as 1 | -1, g: 1 as 1 | -1 };
   exit: Rect = { x: 0, y: 0, w: 0, h: 0 };
   spikes: Rect[] = []; switches: { r: Rect; bit: number }[] = [];
+  portals: { i: number; j: number; pair: number }[] = [];
   period = 1;
   constructor(def: LevelDef, margin = 0) {
     this.def = def; this.h = def.map.length; this.w = Math.max(...def.map.map(r => r.length));
@@ -45,6 +47,7 @@ export class Level {
       else if (c === 'v') this.spikes.push({ x: x + 3, y, w: T - 6, h: 5 });
       else if (c === '>') this.spikes.push({ x, y: y + 3, w: 5, h: T - 6 });
       else if (c === '<') this.spikes.push({ x: x + 11, y: y + 3, w: 5, h: T - 6 });
+      else if (PORTALS.includes(c)) this.portals.push({ i, j, pair: PORTALS.indexOf(c) ^ 1 });
       else if (SWITCHES.includes(c)) this.switches.push({ r: { x: x + 3, y: y + 3, w: T - 6, h: T - 6 }, bit: 1 << SWITCHES.indexOf(c) });
     }
     if (margin) this.spikes = this.spikes.map(r => ({ x: r.x - margin, y: r.y - margin, w: r.w + margin * 2, h: r.h + margin * 2 }));
@@ -74,12 +77,12 @@ export class Level {
 
 export interface State {
   x: number; y: number; vy: number; g: 1 | -1; face: 1 | -1; t: number; sw: number;
-  ground: number; buf: number; ride: number; flips: number; dead: boolean; won: boolean;
+  ground: number; buf: number; ride: number; flips: number; dead: boolean; won: boolean; warp: number;
 }
-export type Ev = 'flip' | 'land' | 'bump' | 'switch' | 'die' | 'win';
+export type Ev = 'flip' | 'land' | 'bump' | 'switch' | 'die' | 'win' | 'warp';
 
 export function startState(L: Level): State {
-  return { x: L.start.x, y: L.start.y, vy: 0, g: L.start.g, face: L.start.face, t: 0, sw: 0, ground: COYOTE, buf: 0, ride: -1, flips: 0, dead: false, won: false };
+  return { x: L.start.x, y: L.start.y, vy: 0, g: L.start.g, face: L.start.face, t: 0, sw: 0, ground: COYOTE, buf: 0, ride: -1, flips: 0, dead: false, won: false, warp: 0 };
 }
 export const cloneState = (s: State): State => ({ ...s });
 
@@ -146,6 +149,16 @@ export function step(L: Level, s: State, flip: boolean, ev?: (e: Ev) => void) {
     if (ps) for (let k = 0; k < ps.length; k++) { const r = L.plat(k, t1); if (under.some(u => u.x === r.x && u.y === r.y)) s.ride = k; }
   } else { s.ground = Math.max(0, s.ground - 1); s.ride = -1; }
   s.t = t1;
+  // portals: the middle of the runner entering one moves it to the partner; it must leave before warping again
+  if (L.portals.length) {
+    const ci = Math.floor((s.x + PW / 2) / T), cj = Math.floor((s.y + PH / 2) / T);
+    const pin = L.portals.find(q => q.i === ci && q.j === cj);
+    if (!pin) s.warp = 0;
+    else if (!s.warp) {
+      const out = L.portals.find(q => PORTALS.indexOf(L.cells[q.j][q.i]) === pin.pair);
+      if (out) { s.x += (out.i - pin.i) * T; s.y += (out.j - pin.j) * T; s.warp = 1; s.ride = -1; ev?.('warp'); }
+    }
+  }
   for (const sw of L.switches) if (!(s.sw & sw.bit) && hit(sw.r, s.x, s.y, PW, PH)) { s.sw |= sw.bit; ev?.('switch'); }
   if (L.spikes.some(r => hit(r, s.x + 1, s.y + 1, PW - 2, PH - 2)) || s.y > L.h * T + 24 || s.y < -24 - PH) { s.dead = true; ev?.('die'); return; }
   if (hit(L.exit, s.x, s.y, PW, PH)) { s.won = true; ev?.('win'); }
@@ -162,7 +175,7 @@ export function replay(L: Level, flips: number[], maxT = 60 * 90) {
  *  (on or just after a surface); states are merged on position, speed and everything else that matters. */
 export function solve(L: Level, maxT = 60 * 60, maxStates = 3_000_000, reach?: Set<number>) {
   type N = { s: State; par: N | null; flipAt: number };
-  const key = (s: State) => `${Math.round(s.x * 4)},${Math.round(s.y * 4)},${Math.round(s.vy * 8)},${s.g},${s.face},${s.sw},${s.ground},${s.ride},${s.t % L.period}`;
+  const key = (s: State) => `${Math.round(s.x * 4)},${Math.round(s.y * 4)},${Math.round(s.vy * 8)},${s.g},${s.face},${s.sw},${s.ground},${s.ride},${s.warp},${s.t % L.period}`;
   let front: N[] = [{ s: startState(L), par: null, flipAt: -1 }];
   const seen = new Set<string>([key(front[0].s)]);
   for (let t = 0; t < maxT && front.length; t++) {

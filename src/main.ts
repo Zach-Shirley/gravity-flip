@@ -1,5 +1,5 @@
 import './style.css';
-import { GATES, Level, PH, PW, SWITCHES, T, fmtTime, startState, starTimes, starsFor, step, type Ev, type State } from './engine';
+import { GATES, Level, PORTALS, PH, PW, SWITCHES, T, fmtTime, startState, starTimes, starsFor, step, type Ev, type State } from './engine';
 import { LEVELS, WORLDS, label, type World } from './levels';
 import SOLUTIONS from './solutions.json';
 import { getPrefs, setMusic, setPlaying, setSfx, sfx, unlock } from './audio';
@@ -39,6 +39,8 @@ let shake = 0;
 let squash = 0;                 // landing squash, fades out
 let hintShown = false;
 const trail: { x: number; y: number; a: number }[] = [];
+const PORT_COL = ['#c77dff', '#ff9e3d'];
+let warped = false;
 type Part = { x: number; y: number; vx: number; vy: number; life: number; max: number; c: string; sz: number };
 const parts: Part[] = [];
 const SW_COL = ['#ffb02e', '#4dd6ff', '#ff5fd2'];
@@ -71,13 +73,16 @@ function onEv(e: Ev) {
   else if (e === 'land') { sfx('land'); squash = 0.4; burst(cx, s.g > 0 ? s.y + PH : s.y, 5, 'rgba(255,255,255,0.7)', 35, 0.25, 2); }
   else if (e === 'bump') sfx('bump');
   else if (e === 'switch') { sfx('switch'); const sw = L.switches.find(q => s.sw & q.bit && Math.abs(q.r.x - s.x) < 20 && Math.abs(q.r.y - s.y) < 24); burst(cx, cy, 18, sw ? SW_COL[Math.log2(sw.bit)] : '#fff', 90, 0.5); banner('Gate open!'); }
+  else if (e === 'warp') { sfx('warp'); burst(prev.x + PW / 2, prev.y + PH / 2, 14, PORT_COL[0], 80, 0.4, 2.5); burst(cx, cy, 14, PORT_COL[0], 80, 0.4, 2.5); trail.length = 0; warped = true; }
   else if (e === 'die') { sfx('die'); burst(cx, cy, 34, '#ffe14d', 140, 0.7, 3.5); burst(cx, cy, 14, '#ff4d6d', 100, 0.6, 3); shake = 0.35; }
   else if (e === 'win') { sfx('win'); burst(L.exit.x + 6, L.exit.y + 7, 50, worldOf(li).color, 160, 0.9, 3); burst(L.exit.x + 6, L.exit.y + 7, 30, '#ffe14d', 120, 0.9, 3); }
 }
 function tick() {
   prev = { x: s.x, y: s.y };
   const wasGround = s.ground;
+  warped = false;
   step(L, s, tap || !!auto?.has(s.t), onEv); tap = false;
+  if (warped) prev = { x: s.x, y: s.y };
   void wasGround;
   if (s.ground === 0 || s.vy !== 0) { trail.push({ x: s.x, y: s.y, a: 1 }); if (trail.length > 8) trail.shift(); }
   else if (trail.length) trail.shift();
@@ -286,6 +291,14 @@ function draw(alpha: number) {
       g.fillStyle = on ? hexA(sc, 0.45) : sc; g.beginPath(); g.arc(cx, cy, on ? 3.5 : 5, 0, 7); g.fill();
       if (on) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - 3, cy); g.lineTo(cx - 1, cy + 2); g.lineTo(cx + 3, cy - 2); g.stroke(); }
     }
+  }
+  // portals: a spinning ring, each pair in its own colour
+  for (const q of L.portals) {
+    const pc = PORT_COL[Math.floor(PORTALS.indexOf(L.cells[q.j][q.i]) / 2)], cx = q.i * T + T / 2, cy = q.j * T + T / 2;
+    g.fillStyle = hexA(pc, 0.22 + 0.08 * Math.sin(clock * 5)); g.beginPath(); g.ellipse(cx, cy, 7.5, 7.5, 0, 0, 7); g.fill();
+    g.strokeStyle = pc; g.lineWidth = 2; g.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { const a = clock * 4 + k * 2.09; g.beginPath(); g.arc(cx, cy, 6, a, a + 1.3); g.stroke(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 1.6, 0, 7); g.fill();
   }
   // spikes
   g.fillStyle = '#ff4d6d';

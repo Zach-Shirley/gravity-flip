@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Level, startState, step, replay, solve, type LevelDef } from '../src/engine';
+import { Level, T, startState, step, replay, solve, type LevelDef } from '../src/engine';
 
 const room = (rows: string[], extra: Partial<LevelDef> = {}) => new Level({ id: 't', name: 't', map: rows, ...extra });
 const box = (mid: string[]) => ['################', ...mid, '################'];
@@ -47,6 +47,12 @@ describe('gravity flip physics', () => {
     expect(top).toBeLessThan(40);
     const flat = run(open, 16, [1]), low = run(room(open.def.map, { fields: [{ r: [0, 0, 16, 7], kind: 'low' }] }), 16, [1]);
     expect(low.y).toBeGreaterThan(flat.y);
+  });
+  it('a portal moves the runner to its partner, keeping speed and gravity, once per touch', () => {
+    const L = room(['################', '#            2 #', '#              #', '################', '#P        1    #', '################']);
+    const s = startState(L); let warps = 0, t0 = -1;
+    while (!s.dead && s.t < 200) { step(L, s, false, e => { if (e === 'warp') { warps++; if (t0 < 0) t0 = s.t; } }); }
+    expect(warps).toBe(1); expect(s.y).toBeLessThan(3 * T); expect(s.g).toBe(1);
   });
   it('replays are deterministic', () => {
     const L = room(box(['#              #', '#P   ^^^      E#']));

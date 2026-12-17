@@ -61,7 +61,7 @@ function noiseHit(t: number, vol: number, dur: number, freq: number) {
 }
 
 
-export type Sfx = 'flipUp' | 'flipDown' | 'land' | 'bump' | 'switch' | 'die' | 'win' | 'star' | 'click' | 'start';
+export type Sfx = 'flipUp' | 'flipDown' | 'land' | 'bump' | 'switch' | 'die' | 'win' | 'star' | 'click' | 'start' | 'warp';
 export function sfx(kind: Sfx, x = 0) {
   const c = ensure(); if (!c || !prefs.sfx) return;
   const t = c.currentTime + 0.005;
@@ -70,6 +70,7 @@ export function sfx(kind: Sfx, x = 0) {
     case 'flipDown': tone(sfxBus, t, 700, 0.09, 0.12, 'square', 260); tone(sfxBus, t, 1400, 0.03, 0.1, 'sine', 520); break;
     case 'land': tone(sfxBus, t, 140, 0.07, 0.08, 'triangle', 70); break;
     case 'bump': tone(sfxBus, t, 220, 0.04, 0.05, 'square', 160); break;
+    case 'warp': tone(sfxBus, t, 220, 0.04, 0.14, 'sine', 990); tone(sfxBus, t + 0.05, 990, 0.04, 0.12, 'triangle', 330); break;
     case 'switch': tone(sfxBus, t, mtof(76), 0.07, 0.09, 'square'); tone(sfxBus, t + 0.08, mtof(83), 0.07, 0.16, 'square'); break;
     case 'die': noiseHit(t, 0.28, 0.35, 900); tone(sfxBus, t, 420, 0.12, 0.35, 'sawtooth', 60); break;
     case 'win': [64, 67, 71, 76, 79].forEach((m, i) => tone(sfxBus, t + i * 0.06, mtof(m + 12), 0.07, 0.25, 'square')); tine(sfxBus, t + 0.32, mtof(88), 0.07); break;
