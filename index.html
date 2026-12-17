@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0c0f1f" />
+    <meta name="description" content="Gravity Flip: a one-tap puzzle platformer. Your runner never stops; tap to flip gravity between floor and ceiling and dodge spikes, open gates, ride lifts and cross gravity fields." />
+    <meta property="og:title" content="Gravity Flip" />
+    <meta property="og:description" content="Tap to flip gravity. A one-button puzzle platformer with hand-made rooms." />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Gravity Flip</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div class="hud" id="hud" hidden>
+      <div class="pill"><b id="h-level">1-1</b><span class="lbl opt" id="h-name"></span></div>
+      <div class="pill"><span class="lbl">Time</span><b id="h-time">0.00</b></div>
+      <div class="pill dim" id="p-deaths"><span class="lbl">Falls</span><b id="h-deaths">0</b></div>
+      <div class="hud-btns">
+        <button class="pill hb" id="restart" type="button" aria-label="Restart level">↺</button>
+        <button class="pill hb" id="mute" type="button" aria-label="Mute">🔊</button>
+        <button class="pill hb" id="pause" type="button" aria-label="Pause">❚❚</button>
+      </div>
+    </div>
+    <div class="banner" id="banner"></div>
+    <div class="hint" id="hint" hidden></div>
+
+    <section class="overlay" id="menu">
+      <div class="panel">
+        <h1 class="logo">Gravity <span>Flip</span></h1>
+        <p class="tag">Your runner never stops. Tap to flip gravity.</p>
+        <button class="btn primary" id="play" type="button">Play</button>
+        <button class="btn" id="levels-btn" type="button">Levels</button>
+        <button class="btn" id="how-btn" type="button">How to play</button>
+        <div class="toggles">
+          <button class="chip" id="music-btn" type="button" aria-pressed="true">♪ Music</button>
+          <button class="chip" id="sfx-btn" type="button" aria-pressed="true">🔊 Sound</button>
+        </div>
+        <p class="records" id="records"></p>
+      </div>
+    </section>
+
+    <section class="overlay" id="levels" hidden>
+      <div class="panel wide">
+        <div class="panel-head"><button class="btn ghost" id="levels-back" type="button">‹ Back</button><h2>Levels</h2></div>
+        <div id="level-list"></div>
+      </div>
+    </section>
+
+    <section class="overlay" id="how" hidden>
+      <div class="panel">
+        <h2>How to play</h2>
+        <ul class="how">
+          <li>Your runner runs by itself and turns around at walls.</li>
+          <li><b>Tap</b> anywhere (or press <b>Space</b>, <b>↑</b> or <b>↓</b>) to flip gravity. You can flip while you are on a floor or ceiling, or just after leaving one. A tap a moment before you land still counts.</li>
+          <li>Reach the glowing <b>exit</b>. Spikes and falling out of the room send you back to the start.</li>
+          <li>Later worlds add <b>switches</b> that open gates of their colour, <b>moving platforms</b>, and <b>gravity fields</b>: blue always pulls up, orange always pulls down, purple makes you light.</li>
+          <li>Stars: ★ for clearing a room, ★★ and ★★★ for beating its target times. R restarts, Esc or P pauses.</li>
+        </ul>
+        <button class="btn primary" id="how-close" type="button">Got it</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="paused" hidden>
+      <div class="panel">
+        <h2>Paused</h2>
+        <button class="btn primary" id="resume" type="button">Resume</button>
+        <button class="btn" id="retry" type="button">Restart room</button>
+        <button class="btn" id="pause-levels" type="button">Levels</button>
+        <button class="btn" id="quit" type="button">Main menu</button>
+      </div>
+    </section>
+
+    <section class="overlay" id="end" hidden>
+      <div class="panel">
+        <h2 id="end-title">Room clear!</h2>
+        <p class="end-stars" id="end-stars"></p>
+        <p class="end-score" id="end-time"></p>
+        <p class="tag" id="end-text"></p>
+        <button class="btn primary" id="end-next" type="button">Next room</button>
+        <button class="btn" id="end-retry" type="button">Try again</button>
+        <button class="btn" id="end-levels" type="button">Levels</button>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
