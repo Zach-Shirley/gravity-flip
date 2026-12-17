@@ -32,7 +32,7 @@ export class Level {
   exit: Rect = { x: 0, y: 0, w: 0, h: 0 };
   spikes: Rect[] = []; switches: { r: Rect; bit: number }[] = [];
   period = 1;
-  constructor(def: LevelDef) {
+  constructor(def: LevelDef, margin = 0) {
     this.def = def; this.h = def.map.length; this.w = Math.max(...def.map.map(r => r.length));
     this.cells = def.map.map(r => r.padEnd(this.w, ' '));
     for (let j = 0; j < this.h; j++) for (let i = 0; i < this.w; i++) {
@@ -41,12 +41,13 @@ export class Level {
         const up = c === 'p' || c === 'q';
         this.start = { x: x + (T - PW) / 2, y: up ? y : y + T - PH, face: c === 'P' || c === 'p' ? 1 : -1, g: up ? -1 : 1 };
       } else if (c === 'E') this.exit = { x: x + 2, y: y + 1, w: T - 4, h: T - 2 };
-      else if (c === '^') this.spikes.push({ x: x + 2, y: y + 9, w: T - 4, h: 7 });
-      else if (c === 'v') this.spikes.push({ x: x + 2, y, w: T - 4, h: 7 });
-      else if (c === '>') this.spikes.push({ x, y: y + 2, w: 7, h: T - 4 });
-      else if (c === '<') this.spikes.push({ x: x + 9, y: y + 2, w: 7, h: T - 4 });
+      else if (c === '^') this.spikes.push({ x: x + 3, y: y + 11, w: T - 6, h: 5 });
+      else if (c === 'v') this.spikes.push({ x: x + 3, y, w: T - 6, h: 5 });
+      else if (c === '>') this.spikes.push({ x, y: y + 3, w: 5, h: T - 6 });
+      else if (c === '<') this.spikes.push({ x: x + 11, y: y + 3, w: 5, h: T - 6 });
       else if (SWITCHES.includes(c)) this.switches.push({ r: { x: x + 3, y: y + 3, w: T - 6, h: T - 6 }, bit: 1 << SWITCHES.indexOf(c) });
     }
+    if (margin) this.spikes = this.spikes.map(r => ({ x: r.x - margin, y: r.y - margin, w: r.w + margin * 2, h: r.h + margin * 2 }));
     const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
     for (const p of def.platforms || []) this.period = (this.period * p.period) / gcd(this.period, p.period);
   }

@@ -1,6 +1,6 @@
 import './style.css';
 import { GATES, Level, PH, PW, SWITCHES, T, fmtTime, startState, starTimes, starsFor, step, type Ev, type State } from './engine';
-import { LEVELS, WORLDS, type World } from './levels';
+import { LEVELS, WORLDS, label, type World } from './levels';
 import SOLUTIONS from './solutions.json';
 import { getPrefs, setMusic, setPlaying, setSfx, sfx, unlock } from './audio';
 
@@ -20,7 +20,7 @@ const store = {
 const starsOf = (id: string) => starsFor(store.best[id], SOL[id]?.ticks ?? 120);
 const cleared = (i: number) => !!store.best[LEVELS[i]?.id];
 /** A room is open when it is the first, or when either of the two before it is cleared (you may skip one). */
-const unlocked = (i: number) => i === 0 || cleared(i - 1) || cleared(i - 2);
+const unlocked = (i: number) => i === 0 || cleared(i) || cleared(i - 1) || cleared(i - 2);
 const worldOf = (i: number): World => WORLDS.find(w => w.levels.includes(LEVELS[i]))!;
 
 // ---------- state ----------
@@ -31,6 +31,7 @@ let L = new Level(LEVELS[0]);
 let s: State = startState(L);
 let prev = { x: s.x, y: s.y };
 let tap = false;
+let auto: Set<number> | null = null;   // test hook: taps on these ticks
 let falls = 0;
 let dieT = 0;
 let acc = 0, last = performance.now(), clock = 0;
@@ -76,7 +77,7 @@ function onEv(e: Ev) {
 function tick() {
   prev = { x: s.x, y: s.y };
   const wasGround = s.ground;
-  step(L, s, tap, onEv); tap = false;
+  step(L, s, tap || !!auto?.has(s.t), onEv); tap = false;
   void wasGround;
   if (s.ground === 0 || s.vy !== 0) { trail.push({ x: s.x, y: s.y, a: 1 }); if (trail.length > 8) trail.shift(); }
   else if (trail.length) trail.shift();
@@ -84,6 +85,7 @@ function tick() {
   else if (s.won) win();
 }
 function respawn() {
+  if (auto) auto = new Set(SOL[LEVELS[li].id].flips);
   s = startState(L); prev = { x: s.x, y: s.y }; trail.length = 0; tap = false; mode = 'play'; acc = 0; squash = 0;
   hud();
 }
@@ -92,7 +94,7 @@ function load(i: number) {
   document.documentElement.style.setProperty('--accent', worldOf(i).color);
   respawn();
   hideAll(); $('hud').hidden = false; setPlaying(true); sfx('start');
-  banner(`${LEVELS[i].id}  ${LEVELS[i].name}`);
+  banner(`${label(LEVELS[i].id)}  ${LEVELS[i].name}`);
   const h = LEVELS[i].hint;
   hintShown = !!h && !store.best[LEVELS[i].id];
   if (hintShown) { $('hint').textContent = h!; $('hint').hidden = false; } else $('hint').hidden = true;
@@ -127,7 +129,7 @@ function nextLevel() { if (li < LEVELS.length - 1) load(li + 1); else openLevels
 
 // ---------- HUD and overlays ----------
 function hud() {
-  $('h-level').textContent = LEVELS[li].id; $('h-name').textContent = LEVELS[li].name;
+  $('h-level').textContent = label(LEVELS[li].id); $('h-name').textContent = LEVELS[li].name;
   $('h-deaths').textContent = String(falls);
 }
 function banner(text: string) { const b = $('banner'); b.textContent = text; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
@@ -148,7 +150,7 @@ function firstOpen() { const i = LEVELS.findIndex(l => !store.best[l.id]); retur
 function openMenu() {
   mode = 'menu'; setPlaying(false); $('hud').hidden = true; $('hint').hidden = true;
   const { stars, done } = totals(), i = firstOpen();
-  $('play').textContent = done === 0 ? 'Play' : done === LEVELS.length ? 'Play again' : `Play ${LEVELS[i].id}`;
+  $('play').textContent = done === 0 ? 'Play' : done === LEVELS.length ? 'Play again' : `Play ${label(LEVELS[i].id)}`;
   $('records').textContent = done ? `★ ${stars} / ${LEVELS.length * 3}  ·  ${done} of ${LEVELS.length} rooms cleared` : `${LEVELS.length} rooms in ${WORLDS.length} worlds`;
   // show the next room behind the menu
   li = i; L = new Level(LEVELS[i]); s = startState(L); prev = { x: s.x, y: s.y }; layout();
@@ -163,7 +165,7 @@ function openLevels() {
     return `<div class="world" style="--wc:${w.color}"><h3 style="color:${w.color}">${w.name}</h3><em>${w.tag}</em><span class="wst">★ ${ws}/${w.levels.length * 3}</span></div>
       <div class="level-grid">${w.levels.map(l => {
         const i = LEVELS.indexOf(l), open = unlocked(i), st = starsOf(l.id);
-        return `<button class="level" type="button" data-i="${i}" style="--wc:${w.color}" ${open ? '' : 'disabled'}><b>${l.id}</b><span>${l.name}</span>
+        return `<button class="level" type="button" data-i="${i}" style="--wc:${w.color}" ${open ? '' : 'disabled'}><b>${label(l.id)}</b><span>${l.name}</span>
           ${open ? `<span class="st">${'★'.repeat(st)}<i>${'★'.repeat(3 - st)}</i></span><em>${b[l.id] ? `${fmtTime(b[l.id])}s` : '—'}</em>` : '<em>🔒 locked</em>'}</button>`;
       }).join('')}</div>`;
   }).join('');
@@ -368,7 +370,7 @@ function frame(now: number) {
 if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
 (window as unknown as Record<string, unknown>).__flip = {
   get mode() { return mode; }, get level() { return LEVELS[li].id; }, get s() { return s; }, get falls() { return falls; },
-  get solution() { return SOL[LEVELS[li].id]; }, load: (id: string) => load(LEVELS.findIndex(l => l.id === id)), get rot() { return rot; },
+  get solution() { return SOL[LEVELS[li].id]; }, load: (id: string) => load(LEVELS.findIndex(l => l.id === id)), get rot() { return rot; }, autoplay: (on: boolean) => { auto = on ? new Set(SOL[LEVELS[li].id].flips) : null; },
 };
 resize();
 openMenu();
