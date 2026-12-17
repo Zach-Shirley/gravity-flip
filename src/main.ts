@@ -1,5 +1,5 @@
 import './style.css';
-import { GATES, Level, PORTALS, PH, PW, SWITCHES, T, fmtTime, startState, starTimes, starsFor, step, type Ev, type State } from './engine';
+import { GATES, Level, PORTALS, SAW_R, PH, PW, SWITCHES, T, fmtTime, startState, starTimes, starsFor, step, type Ev, type State } from './engine';
 import { LEVELS, WORLDS, label, type World } from './levels';
 import SOLUTIONS from './solutions.json';
 import { getPrefs, setMusic, setPlaying, setSfx, sfx, unlock } from './audio';
@@ -322,6 +322,16 @@ function draw(alpha: number) {
     g.beginPath(); g.moveTo(p.x * T + a.w / 2, p.y * T + T / 2); g.lineTo((p.x + p.dx) * T + a.w / 2, (p.y + p.dy) * T + T / 2); g.stroke(); g.setLineDash([]);
     g.fillStyle = col; rr(x, y, a.w, a.h, 3); g.fill();
     g.fillStyle = 'rgba(255,255,255,0.45)'; g.fillRect(x + 3, y + 1.5, a.w - 6, 1.5);
+  });
+  // saws: a dashed rail along the path, then a spinning toothed blade
+  if (L.def.saws) L.def.saws.forEach((q, k) => {
+    g.strokeStyle = 'rgba(255,77,109,0.35)'; g.lineWidth = 2; g.setLineDash([2, 4]);
+    g.beginPath(); g.moveTo(q.x * T, q.y * T); g.lineTo((q.x + q.dx) * T, (q.y + q.dy) * T); g.stroke(); g.setLineDash([]);
+    const r = L.saw(k, s.t), cx = r.x + r.w / 2, cy = r.y + r.h / 2, rot = clock * 9;
+    g.fillStyle = '#ff4d6d'; g.beginPath();
+    for (let i = 0; i < 16; i++) { const a = rot + i * Math.PI / 8, rad = i % 2 ? SAW_R * 0.72 : SAW_R; g.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); }
+    g.closePath(); g.fill();
+    g.fillStyle = '#2a1030'; g.beginPath(); g.arc(cx, cy, 2.6, 0, 7); g.fill();
   });
   // exit
   {

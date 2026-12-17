@@ -54,6 +54,11 @@ describe('gravity flip physics', () => {
     while (!s.dead && s.t < 200) { step(L, s, false, e => { if (e === 'warp') { warps++; if (t0 < 0) t0 = s.t; } }); }
     expect(warps).toBe(1); expect(s.y).toBeLessThan(3 * T); expect(s.g).toBe(1);
   });
+  it('a saw on the floor kills, and timing the flip past it survives', () => {
+    const L = room(box(['#              #', '#              #', '#              #', '#P            E#']), { saws: [{ x: 8, y: 4.5, dx: 0, dy: 0, period: 60 }] });
+    expect(run(L, 400).dead).toBe(true);
+    expect(solve(L)).toBeTruthy();
+  });
   it('replays are deterministic', () => {
     const L = room(box(['#              #', '#P   ^^^      E#']));
     expect(replay(L, [5, 30]).t).toBe(replay(L, [5, 30]).t);

@@ -4,7 +4,7 @@ A one-button puzzle platformer. Your runner never stops: it runs by itself and t
 
 Play: https://zach-shirley.github.io/gravity-flip/
 
-- 59 rooms in 5 worlds, each adding one idea: **Flip** (spikes and walls), **Locks** (switches open gates of their colour), **Lifts** (moving platforms), **Fields** (gravity fields: blue pulls up, orange pulls down, purple makes you light), **Portals** (step into one, come out of its partner at the same speed).
+- 69 rooms in 6 worlds, each adding one idea: **Flip** (spikes and walls), **Locks** (switches open gates of their colour), **Lifts** (moving platforms), **Fields** (gravity fields: blue pulls up, orange pulls down, purple makes you light), **Portals** (step into one, come out of its partner at the same speed), **Saws** (blades that slide along rails).
 - Stars for clearing a room and for beating its two target times; best times are saved. You can skip one room you're stuck on.
 - Touch: tap anywhere. Keyboard: Space, ↑ or ↓ flips, R restarts, Esc or P pauses. On a tall phone the room turns sideways so it fills the screen.
 - All sound is synthesised in code with Web Audio. Music and sound can be muted from the menu or the 🔊 button.

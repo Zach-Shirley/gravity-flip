@@ -14,7 +14,9 @@ export const LOWG = 0.4;           // gravity inside a light field
 export interface Platform { x: number; y: number; w: number; dx: number; dy: number; period: number; phase?: number }
 export type FieldKind = 'up' | 'down' | 'low';
 export interface Field { r: [number, number, number, number]; kind: FieldKind }
-export interface LevelDef { id: string; name: string; map: string[]; platforms?: Platform[]; fields?: Field[]; hint?: string }
+/** A saw blade: centre starts at tile (x, y) and eases out and back by (dx, dy) tiles once per period. */
+export interface Saw { x: number; y: number; dx: number; dy: number; period: number; phase?: number }
+export interface LevelDef { id: string; name: string; map: string[]; platforms?: Platform[]; fields?: Field[]; saws?: Saw[]; hint?: string }
 export interface Rect { x: number; y: number; w: number; h: number }
 
 /* Map key:
@@ -25,7 +27,7 @@ export interface Rect { x: number; y: number; w: number; h: number }
    1 2 / 3 4  portal pairs: touch one with your middle and come out of its partner, same speed and gravity */
 
 export const SWITCHES = 'abc', GATES = 'ABC', PORTALS = '1234';
-export const PLAT_H = 8;
+export const PLAT_H = 8, SAW_R = 7, SAW_HIT = 9;
 
 export class Level {
   def: LevelDef; w: number; h: number; cells: string[];
@@ -33,7 +35,7 @@ export class Level {
   exit: Rect = { x: 0, y: 0, w: 0, h: 0 };
   spikes: Rect[] = []; switches: { r: Rect; bit: number }[] = [];
   portals: { i: number; j: number; pair: number }[] = [];
-  period = 1;
+  period = 1; sawPad = 0;
   constructor(def: LevelDef, margin = 0) {
     this.def = def; this.h = def.map.length; this.w = Math.max(...def.map.map(r => r.length));
     this.cells = def.map.map(r => r.padEnd(this.w, ' '));
@@ -52,7 +54,8 @@ export class Level {
     }
     if (margin) this.spikes = this.spikes.map(r => ({ x: r.x - margin, y: r.y - margin, w: r.w + margin * 2, h: r.h + margin * 2 }));
     const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-    for (const p of def.platforms || []) this.period = (this.period * p.period) / gcd(this.period, p.period);
+    for (const p of [...(def.platforms || []), ...(def.saws || [])]) this.period = (this.period * p.period) / gcd(this.period, p.period);
+    this.sawPad = margin;
   }
   cell(i: number, j: number) { return j < 0 || j >= this.h ? ' ' : i < 0 || i >= this.w ? '#' : this.cells[j][i]; }
   solidCell(i: number, j: number, sw: number) {
@@ -67,6 +70,13 @@ export class Level {
     const ph = (((t + (p.phase || 0) * p.period) % p.period) + p.period) % p.period / p.period;
     const s0 = ph < 0.5 ? ph * 2 : 2 - ph * 2, s = s0 * s0 * (3 - 2 * s0);
     return { x: (p.x + p.dx * s) * T, y: (p.y + p.dy * s) * T + (T - PLAT_H) / 2, w: p.w * T, h: PLAT_H };
+  }
+  /** A saw's hit box at tick t (smaller than the drawn blade, like spikes). */
+  saw(k: number, t: number): Rect {
+    const p = this.def.saws![k];
+    const ph = (((t + (p.phase || 0) * p.period) % p.period) + p.period) % p.period / p.period;
+    const s0 = ph < 0.5 ? ph * 2 : 2 - ph * 2, e = s0 * s0 * (3 - 2 * s0), r = SAW_HIT / 2 + this.sawPad;
+    return { x: (p.x + p.dx * e) * T - r, y: (p.y + p.dy * e) * T - r, w: r * 2, h: r * 2 };
   }
   fieldAt(px: number, py: number): FieldKind | null {
     const i = Math.floor(px / T), j = Math.floor(py / T);
@@ -160,7 +170,7 @@ export function step(L: Level, s: State, flip: boolean, ev?: (e: Ev) => void) {
     }
   }
   for (const sw of L.switches) if (!(s.sw & sw.bit) && hit(sw.r, s.x, s.y, PW, PH)) { s.sw |= sw.bit; ev?.('switch'); }
-  if (L.spikes.some(r => hit(r, s.x + 1, s.y + 1, PW - 2, PH - 2)) || s.y > L.h * T + 24 || s.y < -24 - PH) { s.dead = true; ev?.('die'); return; }
+  if (L.spikes.some(r => hit(r, s.x + 1, s.y + 1, PW - 2, PH - 2)) || (L.def.saws && L.def.saws.some((_, k) => hit(L.saw(k, s.t), s.x + 1, s.y + 1, PW - 2, PH - 2))) || s.y > L.h * T + 24 || s.y < -24 - PH) { s.dead = true; ev?.('die'); return; }
   if (hit(L.exit, s.x, s.y, PW, PH)) { s.won = true; ev?.('win'); }
 }
 

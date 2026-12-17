@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Level, replay, startState, step, starTimes, starsFor } from '../src/engine';
+import { Level, replay, solve, startState, step, starTimes, starsFor } from '../src/engine';
 import { LEVELS, WORLDS } from '../src/levels';
 import SOL from '../src/solutions.json';
 const sol = SOL as Record<string, { flips: number[]; ticks: number }>;
@@ -9,6 +9,13 @@ describe('portal rooms need their portals', () => {
     const L = new Level(d), s = startState(L), f = new Set(sol[d.id].flips); let warps = 0;
     while (!s.won && !s.dead && s.t < 6000) step(L, s, f.has(s.t), e => { if (e === 'warp') warps++; });
     expect(s.won).toBe(true); expect(warps).toBeGreaterThan(0);
+  });
+});
+
+describe('saw rooms need their saws', () => {
+  for (const d of LEVELS.filter(l => l.saws?.length)) it(`${d.id} ${d.name}: the fastest route without saws dies with them`, () => {
+    const bare = solve(new Level({ ...d, saws: [] }))!;
+    expect(bare).toBeTruthy(); expect(replay(new Level(d), bare.flips).won).toBe(false);
   });
 });
 
