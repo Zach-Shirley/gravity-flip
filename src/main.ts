@@ -73,7 +73,7 @@ function onEv(e: Ev) {
   else if (e === 'land') { sfx('land'); squash = 0.4; burst(cx, s.g > 0 ? s.y + PH : s.y, 5, 'rgba(255,255,255,0.7)', 35, 0.25, 2); }
   else if (e === 'bump') sfx('bump');
   else if (e === 'switch') { sfx('switch'); const sw = L.switches.find(q => s.sw & q.bit && Math.abs(q.r.x - s.x) < 20 && Math.abs(q.r.y - s.y) < 24); burst(cx, cy, 18, sw ? SW_COL[Math.log2(sw.bit)] : '#fff', 90, 0.5); banner('Gate open!'); }
-  else if (e === 'warp') { sfx('warp'); burst(prev.x + PW / 2, prev.y + PH / 2, 14, PORT_COL[0], 80, 0.4, 2.5); burst(cx, cy, 14, PORT_COL[0], 80, 0.4, 2.5); trail.length = 0; warped = true; }
+  else if (e === 'warp') { sfx('warp'); const q = L.portals.find(p => p.i === Math.floor(cx / T) && p.j === Math.floor(cy / T)), pc = PORT_COL[q ? Math.floor(PORTALS.indexOf(L.cells[q.j][q.i]) / 2) : 0]; burst(prev.x + PW / 2, prev.y + PH / 2, 14, pc, 80, 0.4, 2.5); burst(cx, cy, 14, pc, 80, 0.4, 2.5); trail.length = 0; warped = true; }
   else if (e === 'die') { sfx('die'); burst(cx, cy, 34, '#ffe14d', 140, 0.7, 3.5); burst(cx, cy, 14, '#ff4d6d', 100, 0.6, 3); shake = 0.35; }
   else if (e === 'win') { sfx('win'); burst(L.exit.x + 6, L.exit.y + 7, 50, worldOf(li).color, 160, 0.9, 3); burst(L.exit.x + 6, L.exit.y + 7, 30, '#ffe14d', 120, 0.9, 3); }
 }
@@ -328,9 +328,14 @@ function draw(alpha: number) {
     const e = L.exit, cx = e.x + e.w / 2, cy = e.y + e.h / 2;
     const glow = g.createRadialGradient(cx, cy, 0, cx, cy, 16); glow.addColorStop(0, 'rgba(255,255,255,0.8)'); glow.addColorStop(0.4, hexA(col, 0.5)); glow.addColorStop(1, hexA(col, 0));
     g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, 16, 0, 7); g.fill();
+    // a doorway with a gold star, so it never reads as a portal ring
     g.strokeStyle = '#fff'; g.lineWidth = 1.8;
-    for (let k = 0; k < 3; k++) { const a0 = clock * 2.4 + k * 2.09; g.beginPath(); g.arc(cx, cy, 6.5, a0, a0 + 1.2); g.stroke(); }
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(cx, cy, 2.2 + Math.sin(clock * 5) * 0.6, 0, 7); g.fill();
+    rr(e.x + 0.5, e.y + 0.5, e.w - 1, e.h - 1, 4); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.18)'; rr(e.x + 0.5, e.y + 0.5, e.w - 1, e.h - 1, 4); g.fill();
+    const rs = 5.2 + Math.sin(clock * 5) * 0.6, rot = clock * 1.5;
+    g.fillStyle = '#ffe14d'; g.beginPath();
+    for (let k = 0; k < 10; k++) { const a = rot + k * Math.PI / 5 - Math.PI / 2, r = k % 2 ? rs * 0.45 : rs; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    g.closePath(); g.fill();
   }
   // runner
   if (!(mode === 'dying') && !(mode === 'end' && s.won && clockSinceWin() > 0.05)) drawRunner(alpha);
