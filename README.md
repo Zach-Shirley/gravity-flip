@@ -13,7 +13,7 @@ Play: https://zach-shirley.github.io/gravity-flip/
 
 The game runs a fixed 60-tick-per-second simulation (`src/engine.ts`), shared by the game, a solver and the tests. `scripts/solve.ts` searches every tap timing breadth-first and records the fastest route for each room in `src/solutions.json`; `npm test` replays every recorded route and checks it reaches the exit. Star times come from the fastest route (gold is about 12% slower, silver about 50% slower).
 
-`scripts/jitter.ts` estimates difficulty: it finds a careful route (solved with every spike 2 px bigger), centres each tap in its timing window, then replays it 300 times with every tap off by up to ±3 ticks (±50 ms) and reports how often it still clears. Rooms in each world are ordered by that number (`ORDER` in `src/levels.ts`); `scripts/spikes.ts` helps tune where spikes go in a hand-drawn room.
+`scripts/jitter.ts` estimates difficulty: it finds a careful route (solved with every spike 2 px bigger), centres each tap in its timing window, then replays it 300 times with every tap off by up to ±3 ticks (±50 ms) and reports how often it still clears. Rooms in each world are ordered by that number (`ORDER` in `src/levels.ts`); `scripts/spikes.ts` helps tune where spikes go in a hand-drawn room, and `scripts/target.ts` finds spike sets that bring a room into a target clear-rate band.
 
 ```
 npm install
