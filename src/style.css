@@ -23,8 +23,9 @@ html, body { margin: 0; height: 100%; background: #0c0f1f; overflow: hidden; tou
 .hb:active { transform: scale(0.94); }
 .banner { position: fixed; z-index: 4; left: 50%; top: 18%; transform: translate(-50%, 0); opacity: 0; pointer-events: none; font-weight: 900; font-size: clamp(24px, 6vw, 40px); white-space: nowrap;
   color: #fff; text-shadow: 0 0 20px var(--accent), 0 3px 0 #090b18; }
-.banner.show { animation: banner 1.6s ease-out; }
-@keyframes banner { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.04); } 20% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -12px); } }
+.banner.show { animation: banner 1.1s ease-out; }
+/* the room is already live under the title: keep it brief and see-through so it never hides a switch or spike */
+@keyframes banner { 0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); } 15% { opacity: 0.75; transform: translate(-50%, 0) scale(1.03); } 25% { transform: translate(-50%, 0) scale(1); } 45% { opacity: 0.55; } 100% { opacity: 0; transform: translate(-50%, -12px); } }
 .hint { position: fixed; z-index: 4; left: 50%; top: calc(env(safe-area-inset-top) + 62px); transform: translateX(-50%); padding: 12px 20px; border-radius: 999px; font-weight: 800; color: #0c0f1f;
   background: var(--hot); pointer-events: none; animation: bob 1.1s ease-in-out infinite; white-space: nowrap; box-shadow: 0 8px 30px rgba(255, 225, 77, 0.35); }
 .hint[hidden] { display: none; }
