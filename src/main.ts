@@ -284,11 +284,14 @@ function draw(alpha: number) {
         g.fillStyle = hexA(gc, 0.85); rr(i * T + 1, j * T + 1, T - 2, T - 2, 3); g.fill();
         g.strokeStyle = 'rgba(12,15,31,0.45)'; g.lineWidth = 2;
         g.beginPath(); for (let k = -T; k < T; k += 6) { g.moveTo(i * T + k, j * T + T); g.lineTo(i * T + k + T, j * T); } g.save(); rr(i * T + 1, j * T + 1, T - 2, T - 2, 3); g.clip(); g.stroke(); g.restore();
+        // the matching switch's shape, stamped on every gate cell
+        g.fillStyle = '#0c0f1f'; glyph(gi, i * T + T / 2, j * T + T / 2, 4.6); g.fill();
+        g.fillStyle = '#fff'; glyph(gi, i * T + T / 2, j * T + T / 2, 2.6); g.fill();
       }
     } else if (si >= 0) {
       const on = !!(s.sw & (1 << si)), sc = SW_COL[si], cx = i * T + T / 2, cy = j * T + T / 2;
       g.fillStyle = hexA(sc, on ? 0.25 : 0.25 + 0.15 * Math.sin(clock * 6)); g.beginPath(); g.arc(cx, cy, 7.5, 0, 7); g.fill();
-      g.fillStyle = on ? hexA(sc, 0.45) : sc; g.beginPath(); g.arc(cx, cy, on ? 3.5 : 5, 0, 7); g.fill();
+      g.fillStyle = on ? hexA(sc, 0.45) : sc; glyph(si, cx, cy, on ? 3.5 : 5.5); g.fill();
       if (on) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx - 3, cy); g.lineTo(cx - 1, cy + 2); g.lineTo(cx + 3, cy - 2); g.stroke(); }
     }
   }
@@ -385,6 +388,13 @@ function drawRunner(alpha: number, fade = 1) {
   g.fillStyle = '#0c0f1f';
   g.fillRect(ex - 3, ey - 1.6, 2.2, 3.2); g.fillRect(ex + 1.2, ey - 1.6, 2.2, 3.2);
   g.globalAlpha = 1;
+}
+/** Each switch/gate pair has its own shape as well as colour: circle, diamond, square (no triangles: they would read as spikes). */
+function glyph(k: number, x: number, y: number, r: number) {
+  g.beginPath();
+  if (k === 1) { g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); }
+  else if (k === 2) { const h = r * 0.75; g.rect(x - h, y - h, h * 2, h * 2); }
+  else g.arc(x, y, r * 0.85, 0, 7);
 }
 function hexA(hex: string, a: number) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 
